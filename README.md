@@ -13,6 +13,20 @@
 
 ---
 
+## 🔱 Fork 说明（pangpang123p/TransAI）
+
+本 fork 在上游基础上新增 Windows 使用体验改进，源码与构建产物均已验证：
+
+| 改动 | 说明 |
+|:---|:---|
+| **新增 Show Window 全局快捷键** | 第三个快捷键 action（`showWindow`，配置键 `showWindowShortCut`），打开/唤起主翻译窗口；设置页快捷键卡片新增对应录制器 |
+| **标题栏 ✕ 隐藏到托盘** | 系统关闭按钮 / Alt+F4 与应用内 ✕、Esc 行为一致：隐藏到托盘；仅托盘右键菜单 Quit 真正退出 |
+| **默认快捷键（Windows 包）** | `Alt+R` 打开窗口 · `Alt+E` 划词翻译 · `Alt+D` 截图翻译（可在设置中修改） |
+
+Windows x64 便携包见 [Releases](../../releases)：完整解压后运行 `TransAI.exe`。从源码构建步骤与上游一致（见下文），另注意：**非 ASCII 构建路径（如含中文的目录）会让 Qt 的 moc 失败**，请在纯 ASCII 路径克隆构建。
+
+---
+
 ## ✨ 功能特性
 
 | | 功能 | 说明 |

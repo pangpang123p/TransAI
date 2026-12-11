@@ -24,6 +24,8 @@ phase 6 in `docs/`); what users get:
 - New **Show window** global hotkey (action `showWindow`, config key
   `showWindowShortCut`) opens/raises the main translation window. Fork
   addition so a chord can summon the window on Windows without the tray menu.
+- Fork (Windows): the system titlebar close button now **hides to tray**
+  instead of quitting; only the tray menu's Quit exits the app.
 - **Screenshot translation** with three modes — vision model, OCR, or automatic
   (default): vision when the configured screenshot model looks multimodal,
   otherwise OCR. The input panel always shows what is being translated: the

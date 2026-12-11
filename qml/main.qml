@@ -385,8 +385,13 @@ Window {
     }
 
     onClosing: {
-        // Persist debounced-but-unwritten settings edits before quitting.
+        // Persist debounced-but-unwritten settings edits before hiding.
         settingView.flushPendingSave()
+        // Hide to tray instead of quitting: the system titlebar close button
+        // (WM_CLOSE / Alt+F4) must behave like the in-app ✕ (Esc /
+        // click-outside). Only the tray menu's Quit (Qt.quit()) really exits.
+        close.accepted = false
+        closeWindowAnimation.start()
     }
 
     onActiveChanged: {

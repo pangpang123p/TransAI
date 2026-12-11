@@ -33,6 +33,9 @@ QString GlobalShortcutManager::actionLabel(const QString& actionId) {
     if (actionId == QLatin1String("translateScreenshot")) {
         return QStringLiteral("Translate screenshot");
     }
+    if (actionId == QLatin1String("showWindow")) {
+        return QStringLiteral("Show window");
+    }
     return actionId;
 }
 
@@ -44,6 +47,9 @@ QString GlobalShortcutManager::conflictReason(const QString& conflictingActionId
     }
     if (conflictingActionId == QLatin1String("translateScreenshot")) {
         return QStringLiteral("This shortcut is already assigned to Translate screenshot");
+    }
+    if (conflictingActionId == QLatin1String("showWindow")) {
+        return QStringLiteral("This shortcut is already assigned to Show window");
     }
     return QStringLiteral("This shortcut is already assigned to another action");
 }

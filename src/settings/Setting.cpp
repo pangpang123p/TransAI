@@ -32,6 +32,7 @@ const char kOpenAIApiKeyKey[] = "openaiApiKey";
 const char kOllamaApiServerKey[] = "ollamaApiServer";
 const char kOllamaModelKey[] = "ollamaModel";
 const char kShortCutKey[] = "shortCut";
+const char kShowWindowShortCutKey[] = "showWindowShortCut";
 const char kProviderKey[] = "provider";
 const char kDisplayLanguageKey[] = "displayLanguage";
 const char kScreenshotShortCutKey[] = "screenshotShortCut";
@@ -296,6 +297,7 @@ bool Setting::loadConfig()
     }
     _ollamaModel = obj.value(kOllamaModelKey).toString();
     _shortCut = obj.value(kShortCutKey).toString();
+    _showWindowShortCut = obj.value(kShowWindowShortCutKey).toString();
 
     // Screenshot translation keys (absent = defaults; older configs keep
     // working unchanged).
@@ -417,6 +419,7 @@ void Setting::updateConfig()
     saveConfig({
         {kConfigVersionKey, kConfigVersion},
         {kShortCutKey, _shortCut},
+        {kShowWindowShortCutKey, _showWindowShortCut},
         {kProviderKey, _provider},
         {kDisplayLanguageKey, _displayLanguage},
         {kOpenAIApiServerKey, _openaiApiServer},

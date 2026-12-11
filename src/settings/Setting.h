@@ -18,6 +18,11 @@ class Setting : public QObject
 {
     Q_OBJECT
     Q_PROPERTY_AUTO(QString, shortCut);
+    // Global hotkey that opens/raises the main translation window. Empty
+    // means "not configured" (no hotkey is registered). Fork addition:
+    // Windows users want a chord to summon the window without touching the
+    // tray menu.
+    Q_PROPERTY_AUTO(QString, showWindowShortCut);
     // UI display language: "en" or "zh-CN" (already normalized; see
     // normalizedDisplayLanguage). QML's I18n singleton reads it and swaps
     // every bound string live, so no restart is needed after a change.

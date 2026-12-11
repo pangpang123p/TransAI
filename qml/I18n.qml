@@ -56,6 +56,8 @@ QtObject {
         "Global Hotkey": "全局快捷键",
         "SELECTION": "划词",
         "SCREENSHOT": "截图",
+        "SHOW WINDOW": "打开窗口",
+        "Show window": "打开窗口",
         "Global hotkeys aren't available on Wayland. Bind shortcuts in your desktop settings to run these commands:": "Wayland 下无法注册全局快捷键。请在桌面环境的快捷键设置中绑定以下命令：",
         "Click to record a shortcut": "点击录制快捷键",
         "Unavailable on this platform": "当前平台不可用",
@@ -66,6 +68,7 @@ QtObject {
         // taken (one hotkey = one action).
         "This shortcut is already assigned to Translate selection": "该快捷键已用于“翻译选中文本”",
         "This shortcut is already assigned to Translate screenshot": "该快捷键已用于“截图翻译”",
+        "This shortcut is already assigned to Show window": "该快捷键已用于“打开窗口”",
         "This shortcut is already assigned to another action": "该快捷键已被其他功能占用",
 
         // Screenshot translation card

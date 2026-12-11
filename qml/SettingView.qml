@@ -27,6 +27,9 @@ Item {
     // Same contract for the screenshot hotkey (action id "translateScreenshot");
     // both recorders live in the Global Hotkey card.
     property alias screenshotHotkeyError: hotkeySection.screenshotHotkeyError
+    // Same contract for the show-window hotkey (action id "showWindow"), the
+    // third recorder in the Global Hotkey card (fork addition).
+    property alias showWindowHotkeyError: hotkeySection.showWindowHotkeyError
     property QtObject shortcutRegistrar: null
     // Bound from main.qml (GlobalShortcutManager.hotkeysSupported). False on
     // Wayland/headless, where the recorder is replaced by an explanation.
@@ -98,6 +101,7 @@ Item {
         applyProviderSettings(selectedProvider)
         hotkeySection.shortcut = setting.shortCut
         hotkeySection.screenshotShortcut = setting.screenshotShortCut
+        hotkeySection.showWindowShortcut = setting.showWindowShortCut
         languageSection.languageIndex = displayLanguageIndex(setting.displayLanguage)
 
         // Screenshot translation card backfill.
@@ -120,6 +124,7 @@ Item {
         }
         setting.shortCut = hotkeySection.shortcut
         setting.screenshotShortCut = hotkeySection.screenshotShortcut
+        setting.showWindowShortCut = hotkeySection.showWindowShortcut
         setting.displayLanguage = displayLanguageFromIndex(languageSection.languageIndex)
         // Screenshot translation. The routing mode (auto/vision/ocr), the
         // vision model override and the advanced image options.

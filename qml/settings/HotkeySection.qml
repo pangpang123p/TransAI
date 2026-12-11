@@ -21,11 +21,15 @@ SectionCard {
     property alias shortcut: selectionRecorder.shortcut
     // Screenshot-translation hotkey (action id "translateScreenshot").
     property alias screenshotShortcut: screenshotRecorder.shortcut
+    // Show-window hotkey (action id "showWindow"): opens/raises the main
+    // translation window (fork addition for Windows use).
+    property alias showWindowShortcut: showWindowRecorder.shortcut
     // Last hotkey-registration failure, shown inline. Aliased to the
     // recorders so main.qml can write startup failures straight into their
     // display.
     property alias hotkeyError: selectionRecorder.errorText
     property alias screenshotHotkeyError: screenshotRecorder.errorText
+    property alias showWindowHotkeyError: showWindowRecorder.errorText
     property bool hotkeysSupported: true
     property QtObject shortcutRegistrar: null
 
@@ -35,6 +39,7 @@ SectionCard {
     function releaseFocus() {
         selectionRecorder.focus = false
         screenshotRecorder.focus = false
+        showWindowRecorder.focus = false
     }
 
     // Background-click hook: re-apply the current shortcuts (a cancelled
@@ -48,6 +53,9 @@ SectionCard {
         }
         if (screenshotShortcut.length > 0) {
             shortcutRegistrar.setShortcut(screenshotRecorder.actionId, screenshotShortcut)
+        }
+        if (showWindowShortcut.length > 0) {
+            shortcutRegistrar.setShortcut(showWindowRecorder.actionId, showWindowShortcut)
         }
     }
 
@@ -101,6 +109,33 @@ SectionCard {
         visible: section.hotkeysSupported && section.screenshotHotkeyError.length > 0
         // Fixed English reasons from C++ translate through the I18n table.
         text: I18n.t(section.screenshotHotkeyError)
+        color: section.errorColor
+        font.pixelSize: section.fontSizeLabel
+        wrapMode: Text.WordWrap
+        lineHeight: 1.25
+    }
+
+    SettingsRow {
+        label: I18n.t("SHOW WINDOW")
+
+        ShortcutRecorder {
+            id: showWindowRecorder
+            width: parent.width
+            actionId: "showWindow"
+            registrar: section.shortcutRegistrar
+            hotkeysSupported: section.hotkeysSupported
+            onEdited: section.edited()
+        }
+    }
+
+    Text {
+        width: parent.width
+        leftPadding: section.fieldColumnX
+        // Same gate as the selection error: on Wayland/headless the Wayland
+        // notice below already explains why nothing could be registered.
+        visible: section.hotkeysSupported && section.showWindowHotkeyError.length > 0
+        // Fixed English reasons from C++ translate through the I18n table.
+        text: I18n.t(section.showWindowHotkeyError)
         color: section.errorColor
         font.pixelSize: section.fontSizeLabel
         wrapMode: Text.WordWrap

@@ -156,6 +156,8 @@ Window {
                 mainWindow.handleApplicationCommand("translate-selection")
             } else if (actionId === "translateScreenshot") {
                 mainWindow.handleApplicationCommand("translate-screenshot")
+            } else if (actionId === "showWindow") {
+                showMainWindow()
             }
         }
         onShortcutRegisterFailed: function(actionId, reason) {
@@ -164,7 +166,9 @@ Window {
             // owns the action (a screenshot-hotkey failure used to show up in
             // the selection card) instead of leaving the user with a silently
             // broken hotkey.
-            if (actionId === "translateScreenshot") {
+            if (actionId === "showWindow") {
+                settingView.showWindowHotkeyError = reason
+            } else if (actionId === "translateScreenshot") {
                 settingView.screenshotHotkeyError = reason
             } else {
                 settingView.hotkeyError = reason
@@ -294,6 +298,7 @@ Window {
         }
         shortcutRegistrar.setShortcut("translateSelection", setting.shortCut)
         shortcutRegistrar.setShortcut("translateScreenshot", setting.screenshotShortCut)
+        shortcutRegistrar.setShortcut("showWindow", setting.showWindowShortCut)
         if (initialCommand.length > 0) {
             Qt.callLater(function() {
                 mainWindow.handleApplicationCommand(initialCommand)

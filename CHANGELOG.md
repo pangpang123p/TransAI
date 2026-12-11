@@ -21,6 +21,9 @@ phase 6 in `docs/`); what users get:
   an explanation instead of silently firing both. On Wayland the manager is
   disabled; bind `TransAI --translate-selection` /
   `TransAI --translate-screenshot` in the compositor instead.
+- New **Show window** global hotkey (action `showWindow`, config key
+  `showWindowShortCut`) opens/raises the main translation window. Fork
+  addition so a chord can summon the window on Windows without the tray menu.
 - **Screenshot translation** with three modes — vision model, OCR, or automatic
   (default): vision when the configured screenshot model looks multimodal,
   otherwise OCR. The input panel always shows what is being translated: the

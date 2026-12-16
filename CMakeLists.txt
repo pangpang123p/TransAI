@@ -81,6 +81,9 @@ set(HEADERS
     src/input/GlobalClickMonitor.h
     src/input/SelectionTextProvider.h
     src/input/FocusedSelection.h
+    src/input/FocusedSelectionRetry.h
+    src/input/SelectionCapturePolicy.h
+    src/input/ClipboardSnapshot.h
     src/capture/ScreenshotGeometry.h
     src/capture/ScreenshotCaptureService.h
     src/capture/PortalScreenshotBackend.h
@@ -311,8 +314,12 @@ ELSEIF (CMAKE_SYSTEM_NAME MATCHES "Windows")
 
     # DPAPI-backed secret storage (CryptProtectData → crypt32).
     find_package(Qt6 REQUIRED COMPONENTS Concurrent)
-    target_sources(TransAI PRIVATE src/settings/SecretStoreWindows.cpp src/input/FocusedSelectionWin.cpp)
-    target_link_libraries(TransAI PRIVATE crypt32 ole32 oleaut32 Qt6::Concurrent)
+    # Simulated-copy fallback (Ctrl+C + clipboard restore) for controls that
+    # expose no UI Automation text pattern (WPS Office, self-drawn apps).
+    target_sources(TransAI PRIVATE src/settings/SecretStoreWindows.cpp src/input/FocusedSelectionWin.cpp
+        src/input/SimulatedCopyWin.cpp)
+    target_compile_definitions(TransAI PRIVATE TRANSAI_HAS_SIMULATED_COPY)
+    target_link_libraries(TransAI PRIVATE crypt32 ole32 oleaut32 user32 Qt6::Concurrent)
     # OCR backend: bundled RapidOCR/ncnn when it can be built, otherwise the
     # tesseract CLI.
     transai_setup_ocr_backend(TransAI)

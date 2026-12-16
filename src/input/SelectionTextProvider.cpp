@@ -8,11 +8,38 @@
 
 #ifdef TRANSAI_HAS_NATIVE_SELECTION
 #include "input/FocusedSelection.h"
+#include "input/SelectionCapturePolicy.h"
 #include <QFutureWatcher>
 #include <QtConcurrent/QtConcurrentRun>
 #endif
 
 namespace {
+#ifdef TRANSAI_HAS_NATIVE_SELECTION
+// The native read re-probes a warming-up accessibility tree for up to 2 s
+// before a simulated copy (another ~0.9 s at most) takes over.
+constexpr int kNativeDeadlineMs = 4000;
+
+// Runs on a worker thread. One slot per request: the native read, then the
+// simulated copy when the control exposes no selection and the mode allows
+// it. The copy's outcome replaces a failed native read ("no text copied" is
+// the more accurate report than "no text pattern").
+FocusedSelection captureSelection(SelectionCaptureMode mode)
+{
+#ifdef TRANSAI_HAS_SIMULATED_COPY
+    if (skipsNativeRead(mode)) {
+        return copyFocusedSelection();
+    }
+#endif
+    FocusedSelection native = readFocusedSelection();
+#ifdef TRANSAI_HAS_SIMULATED_COPY
+    if (shouldSimulateCopy(mode, native)) {
+        return copyFocusedSelection();
+    }
+#endif
+    return native;
+}
+#endif
+
 QString waylandFailureReason(const QString& detail)
 {
     QString reason = QStringLiteral("No selected text is available. Select text in another application, then trigger translation again.");
@@ -28,7 +55,7 @@ SelectionTextProvider::SelectionTextProvider(QObject* parent)
 {
 #ifdef TRANSAI_HAS_NATIVE_SELECTION
     m_nativeDeadline.setSingleShot(true);
-    m_nativeDeadline.setInterval(3000);
+    m_nativeDeadline.setInterval(kNativeDeadlineMs);
     connect(&m_nativeDeadline, &QTimer::timeout, this, [this] {
         // The native call may still be blocked. Invalidate it and drop the
         // queued read without releasing its worker slot or translating later.
@@ -90,7 +117,9 @@ void SelectionTextProvider::requestNativeSelectedText()
             finishRequest(request, selection.text, selection.error);
         }
     });
-    watcher->setFuture(QtConcurrent::run(readFocusedSelection));
+    watcher->setFuture(QtConcurrent::run([mode = parseSelectionCaptureMode(_captureMode)] {
+        return captureSelection(mode);
+    }));
 }
 #endif
 

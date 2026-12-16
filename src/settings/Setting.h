@@ -46,6 +46,13 @@ class Setting : public QObject
     Q_PROPERTY_AUTO(int, screenshotMaxImageWidth);
     Q_PROPERTY_AUTO(int, screenshotJpegQuality);
 
+    // Selection capture on platforms with a native read (Windows UI
+    // Automation): "auto" | "accessibility" | "copy" (see
+    // SelectionCapturePolicy.h). Auto reads the focused control and falls
+    // back to a simulated copy that restores the clipboard when the control
+    // exposes no text selection.
+    Q_PROPERTY_AUTO(QString, selectionCaptureMode);
+
     // Main-view preference. Empty targetLanguage means "not set" (QML falls
     // back to the first entry of its language list).
     Q_PROPERTY_AUTO(QString, targetLanguage);
@@ -108,6 +115,11 @@ public:
     // zh* locales (stored or, when the value is empty, the system locale) to
     // "zh-CN" and all remaining locales to "en".
     static QString normalizedDisplayLanguage(const QString& language);
+
+    // Maps any stored value onto the supported selection capture modes
+    // ("auto" | "accessibility" | "copy"); unknown or empty resolves to
+    // "auto".
+    static QString normalizedSelectionCaptureMode(const QString& mode);
 
     // Empty stored values fall back to the provider defaults, mirroring the
     // request-time fallback in TranslationService/ModelDiscoveryService.

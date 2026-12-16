@@ -195,15 +195,36 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 
 # Force only the desktop lookup route; the test supplies the blocking lookup
-# instead of linking UI Automation or AX, and never opens a display.
+# and the simulated copy instead of linking UI Automation, AX or the Win32
+# clipboard, and never opens a display.
 find_package(Qt6 QUIET COMPONENTS Concurrent)
 if(TARGET Qt6::Concurrent)
     add_executable(tst_nativeselectionqueue tst_nativeselectionqueue.cpp
         ${CMAKE_SOURCE_DIR}/src/input/SelectionTextProvider.cpp)
     target_include_directories(tst_nativeselectionqueue PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_compile_definitions(tst_nativeselectionqueue PRIVATE TRANSAI_TEST_NATIVE_SELECTION)
+    target_compile_definitions(tst_nativeselectionqueue PRIVATE
+        TRANSAI_TEST_NATIVE_SELECTION TRANSAI_HAS_SIMULATED_COPY)
     target_link_libraries(tst_nativeselectionqueue PRIVATE Qt6::Concurrent Qt6::Gui Qt6::Test)
     add_test(NAME tst_nativeselectionqueue COMMAND tst_nativeselectionqueue)
+endif()
+
+# Pure selection-capture policy: capture-mode parsing, when a failed native
+# read may fall back to a simulated copy, the Chromium stub, line endings.
+add_executable(tst_selectioncapturepolicy tst_selectioncapturepolicy.cpp)
+target_include_directories(tst_selectioncapturepolicy PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_selectioncapturepolicy PRIVATE Qt6::Test)
+add_test(NAME tst_selectioncapturepolicy COMMAND tst_selectioncapturepolicy)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND TARGET Qt6::Concurrent)
+    # The real UI Automation read and the simulated copy against controls of
+    # the test process. Focus-dependent cases skip on a headless runner.
+    add_executable(tst_focusedselection tst_focusedselection.cpp
+        ${CMAKE_SOURCE_DIR}/src/input/FocusedSelectionWin.cpp
+        ${CMAKE_SOURCE_DIR}/src/input/SimulatedCopyWin.cpp)
+    target_include_directories(tst_focusedselection PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_focusedselection PRIVATE Qt6::Concurrent Qt6::Gui Qt6::Test
+        ole32 oleaut32 user32)
+    add_test(NAME tst_focusedselection COMMAND tst_focusedselection)
 endif()
 
 # Window-dismiss policy needs a QGuiApplication (offscreen) for QWindow.

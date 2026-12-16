@@ -32,9 +32,20 @@ SectionCard {
     property alias showWindowHotkeyError: showWindowRecorder.errorText
     property bool hotkeysSupported: true
     property QtObject shortcutRegistrar: null
+    // How the selection hotkey obtains the text (Windows only):
+    // "auto" | "accessibility" | "copy", persisted as
+    // setting.selectionCaptureMode.
+    property string captureMode: "auto"
 
     // Shortcut text changed (user accepted/cleared); page debounces the save.
     signal edited()
+    // Immediate-save change (capture-mode combo).
+    signal saveRequested()
+
+    function restoreCaptureMode(mode) {
+        captureMode = (mode === "accessibility" || mode === "copy") ? mode : "auto"
+        captureModeCombo.currentIndex = captureMode === "accessibility" ? 1 : (captureMode === "copy" ? 2 : 0)
+    }
 
     function releaseFocus() {
         selectionRecorder.focus = false
@@ -83,6 +94,39 @@ SectionCard {
         // dynamic ones fall through unchanged.
         text: I18n.t(section.hotkeyError)
         color: section.errorColor
+        font.pixelSize: section.fontSizeLabel
+        wrapMode: Text.WordWrap
+        lineHeight: 1.25
+    }
+
+    // Windows: UI Automation covers most controls, but WPS Office and other
+    // self-drawn applications expose no text selection; "auto" then sends a
+    // copy chord and restores the clipboard. macOS Accessibility and the X11
+    // primary selection need no such choice, so the row is Windows-only.
+    SettingsRow {
+        label: I18n.t("TEXT CAPTURE")
+        visible: Qt.platform.os === "windows"
+
+        ThemedComboBox {
+            id: captureModeCombo
+            width: parent.width
+            // Index order: Auto / Accessibility only / Simulated copy.
+            model: [I18n.t("Auto (accessibility, then copy)"), I18n.t("Accessibility only"), I18n.t("Simulated copy (Ctrl+C)")]
+            onActivated: function(index) {
+                section.captureMode = index === 1 ? "accessibility" : (index === 2 ? "copy" : "auto")
+                section.saveRequested()
+            }
+        }
+    }
+
+    Text {
+        width: parent.width
+        leftPadding: section.fieldColumnX
+        visible: Qt.platform.os === "windows" && section.captureMode !== "accessibility"
+        text: section.captureMode === "copy"
+              ? I18n.t("Every selection is read through a simulated copy (Ctrl+C); the previous clipboard content is restored.")
+              : I18n.t("Controls without a text selection (e.g. WPS Office) are read through a simulated copy; the previous clipboard content is restored.")
+        color: section.mutedForeground
         font.pixelSize: section.fontSizeLabel
         wrapMode: Text.WordWrap
         lineHeight: 1.25

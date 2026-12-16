@@ -15,6 +15,7 @@
 
 #include "providers/ProviderDefaults.h"
 #include "settings/SecretStore.h"
+#include "input/SelectionCapturePolicy.h"
 
 namespace {
 const char kOpenAIApiKeyInStoreKey[] = "openaiApiKeyInSecretStore";
@@ -40,6 +41,7 @@ const char kScreenshotTranslateModeKey[] = "screenshotTranslateMode";
 const char kScreenshotVisionModelKey[] = "screenshotVisionModel";
 const char kScreenshotMaxImageWidthKey[] = "screenshotMaxImageWidth";
 const char kScreenshotJpegQualityKey[] = "screenshotJpegQuality";
+const char kSelectionCaptureModeKey[] = "selectionCaptureMode";
 const char kTargetLanguageKey[] = "targetLanguage";
 const char kWindowWidthKey[] = "windowWidth";
 const char kWindowHeightKey[] = "windowHeight";
@@ -152,6 +154,8 @@ Setting::Setting(QObject* parent, std::unique_ptr<SecretStore> secretStore)
     _screenshotTranslateMode = "auto";
     _screenshotMaxImageWidth = kDefaultMaxImageWidth;
     _screenshotJpegQuality = kDefaultJpegQuality;
+    // Selection capture: native read with a simulated-copy fallback.
+    _selectionCaptureMode = selectionCaptureModeValue(SelectionCaptureMode::Auto);
     // Main-view preference: empty targetLanguage = "not set" (QML falls back
     // to the first entry of its language list).
     // Window geometry: 0 = not set (QML falls back to its default geometry).
@@ -197,6 +201,11 @@ QString Setting::normalizedDisplayLanguage(const QString& language)
         return QStringLiteral("zh-CN");
     }
     return QStringLiteral("en");
+}
+
+QString Setting::normalizedSelectionCaptureMode(const QString& mode)
+{
+    return selectionCaptureModeValue(parseSelectionCaptureMode(mode));
 }
 
 bool Setting::loadConfig()
@@ -315,6 +324,7 @@ bool Setting::loadConfig()
     if (_screenshotJpegQuality <= 0 || _screenshotJpegQuality > 100) {
         _screenshotJpegQuality = kDefaultJpegQuality;
     }
+    _selectionCaptureMode = normalizedSelectionCaptureMode(obj.value(kSelectionCaptureModeKey).toString());
 
     // Main-view preference (absent = not set).
     _targetLanguage = obj.value(kTargetLanguageKey).toString();
@@ -431,6 +441,7 @@ void Setting::updateConfig()
         {kScreenshotVisionModelKey, _screenshotVisionModel},
         {kScreenshotMaxImageWidthKey, _screenshotMaxImageWidth},
         {kScreenshotJpegQualityKey, _screenshotJpegQuality},
+        {kSelectionCaptureModeKey, _selectionCaptureMode},
         {kTargetLanguageKey, _targetLanguage},
         {kWindowWidthKey, _windowWidth},
         {kWindowHeightKey, _windowHeight},

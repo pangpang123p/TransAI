@@ -11,11 +11,22 @@ phase 6 in `docs/`); what users get:
 
 ### Translation
 - Selection translation reads the X11/Wayland primary selection, Windows UI
-  Automation or macOS Accessibility. It never copies over the regular clipboard
-  or sends unrelated clipboard updates. Controls without a selection report an
+  Automation or macOS Accessibility. Controls without a selection report an
   error; macOS may require Accessibility permission.
   Repeated hotkeys keep only the latest request; an unresponsive native control
   reports a timeout rather than delivering a stale selection later.
+- **Windows: browsers and WPS Office** (new `selectionCaptureMode`,
+  `auto` by default, in the Global Hotkey card). Chrome, Edge, Electron and
+  WebView2 build their accessibility tree on demand and used to answer the
+  one-shot query with a placeholder that has no text selection; the read now
+  waits for the real tree (about 2 s at most) and also looks at the focused
+  element's ancestors. Controls that expose no text selection at all — WPS
+  Writer's document canvas, the classic Win32 edit box, self-drawn apps —
+  fall back to a simulated Ctrl+C: keys go to the focused application once
+  modifier keys and mouse buttons are released, the clipboard update is read
+  and the previous clipboard content (every format) is restored. Password
+  controls are never copied. `accessibility` keeps the read strictly
+  read-only, `copy` always simulates.
 - **Global hotkeys** for selection and screenshot translation (X11/Windows/
   macOS). A chord can only own one action: a duplicate binding is refused with
   an explanation instead of silently firing both. On Wayland the manager is

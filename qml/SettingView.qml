@@ -102,6 +102,7 @@ Item {
         hotkeySection.shortcut = setting.shortCut
         hotkeySection.screenshotShortcut = setting.screenshotShortCut
         hotkeySection.showWindowShortcut = setting.showWindowShortCut
+        hotkeySection.restoreCaptureMode(setting.selectionCaptureMode)
         languageSection.languageIndex = displayLanguageIndex(setting.displayLanguage)
 
         // Screenshot translation card backfill.
@@ -125,6 +126,7 @@ Item {
         setting.shortCut = hotkeySection.shortcut
         setting.screenshotShortCut = hotkeySection.screenshotShortcut
         setting.showWindowShortCut = hotkeySection.showWindowShortcut
+        setting.selectionCaptureMode = hotkeySection.captureMode
         setting.displayLanguage = displayLanguageFromIndex(languageSection.languageIndex)
         // Screenshot translation. The routing mode (auto/vision/ocr), the
         // vision model override and the advanced image options.
@@ -330,6 +332,7 @@ Item {
                 hotkeysSupported: root.hotkeysSupported
                 shortcutRegistrar: root.shortcutRegistrar
                 onEdited: saveConfigSoon()
+                onSaveRequested: saveConfig()
             }
 
             ScreenshotSection {

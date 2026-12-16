@@ -70,6 +70,13 @@ QtObject {
         "This shortcut is already assigned to Translate screenshot": "该快捷键已用于“截图翻译”",
         "This shortcut is already assigned to Show window": "该快捷键已用于“打开窗口”",
         "This shortcut is already assigned to another action": "该快捷键已被其他功能占用",
+        // Selection capture mode (Windows): how the selection hotkey reads the text.
+        "TEXT CAPTURE": "取词方式",
+        "Auto (accessibility, then copy)": "自动（先辅助功能，后模拟复制）",
+        "Accessibility only": "仅辅助功能（只读）",
+        "Simulated copy (Ctrl+C)": "模拟复制（Ctrl+C）",
+        "Controls without a text selection (e.g. WPS Office) are read through a simulated copy; the previous clipboard content is restored.": "不提供文本选区的控件（如 WPS）会通过模拟复制取词，原剪贴板内容会恢复。",
+        "Every selection is read through a simulated copy (Ctrl+C); the previous clipboard content is restored.": "所有选中文本都通过模拟复制（Ctrl+C）读取，原剪贴板内容会恢复。",
 
         // Screenshot translation card
         "Screenshot Translation": "截图翻译",
@@ -152,6 +159,8 @@ QtObject {
         "Allow TransAI in System Settings > Privacy & Security > Accessibility to read selected text": "请在系统设置 → 隐私与安全性 → 辅助功能中允许 TransAI 读取选中文本",
         "The focused control does not expose selected text through macOS Accessibility": "当前控件未通过 macOS 辅助功能提供选中文本",
         "No selected text found": "未检测到选中文本",
+        "Clipboard is unavailable": "剪贴板暂不可用，请稍后重试",
+        "Failed to simulate copy": "发送模拟复制按键失败",
         "The selected region is outside the captured screen": "所选区域不在截取的屏幕范围内",
         "The selected model may not support image input. Open Settings and choose a vision-capable model for screenshot translation.": "当前模型可能不支持图片输入。请打开设置，为截图翻译选择一个视觉模型。",
 

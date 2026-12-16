@@ -89,6 +89,7 @@ private slots:
     void partiallyMigratedEndpointsAreNotMixed();
     void newerConfigVersionIsTolerated();
     void windowGeometryIsClampedToSharedBounds();
+    void selectionCaptureModeRoundTrip();
 
 private:
     static QString configPath()
@@ -557,6 +558,30 @@ void TestSetting::windowGeometryIsClampedToSharedBounds()
         QVERIFY(setting.defaultWindowHeight() >= setting.minWindowHeight());
         QVERIFY(setting.defaultWindowHeight() <= setting.maxWindowHeight());
     }
+}
+
+void TestSetting::selectionCaptureModeRoundTrip()
+{
+    // Absent (older config) or unknown values resolve to "auto"; the three
+    // supported values survive a save/load round trip verbatim.
+    QCOMPARE(Setting().selectionCaptureMode(), QStringLiteral("auto"));
+    QCOMPARE(Setting::normalizedSelectionCaptureMode(QString()), QStringLiteral("auto"));
+    QCOMPARE(Setting::normalizedSelectionCaptureMode(QStringLiteral("UIA")), QStringLiteral("auto"));
+    QCOMPARE(Setting::normalizedSelectionCaptureMode(QStringLiteral(" Copy ")), QStringLiteral("copy"));
+
+    for (const char* mode : {"accessibility", "copy"}) {
+        QFile::remove(configPath());
+        Setting setting;
+        setting.selectionCaptureMode(QString::fromLatin1(mode));
+        setting.updateConfig();
+        QCOMPARE(readConfig().value("selectionCaptureMode").toString(), QString::fromLatin1(mode));
+
+        const Setting reloaded;
+        QCOMPARE(reloaded.selectionCaptureMode(), QString::fromLatin1(mode));
+    }
+
+    writeConfig(R"({"configVersion": 2, "selectionCaptureMode": "legacy-unknown"})");
+    QCOMPARE(Setting().selectionCaptureMode(), QStringLiteral("auto"));
 }
 
 QTEST_MAIN(TestSetting)

@@ -210,6 +210,7 @@ Window {
 
     SelectionTextProvider {
         id: selectionTextProvider
+        captureMode: setting.selectionCaptureMode
         onSelectedTextReady: function(text) {
             screenshotDelayTimer.stop()
             appView.translateSelection(text)

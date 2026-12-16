@@ -62,7 +62,7 @@ Windows x64 便携包见 [Releases](../../releases)：完整解压后运行 `Tra
 | 平台 | 划词翻译 | 截图翻译 | 备注 |
 |:---|:---:|:---:|:---|
 | 🐧 Linux | ✅ | ✅ | X11 / Wayland |
-| Windows x64 | UI Automation | 框选 + 视觉模型或内置 OCR | 密码框不取词；应用不提供文本选区时可改用截图 |
+| Windows x64 | UI Automation（无文本选区的应用自动改为模拟 Ctrl+C 并恢复剪贴板） | 框选 + 视觉模型或内置 OCR | 密码框不取词；浏览器首次取词会等待无障碍树就绪 |
 | 🍎 macOS | ✅ | ✅ | OCR 使用系统 Vision 框架 |
 
 ## 🚀 快速开始

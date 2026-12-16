@@ -3,6 +3,8 @@
 
 #include <QObject>
 
+#include "PropertyMacros.h"
+
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS) || defined(TRANSAI_TEST_NATIVE_SELECTION)
 #define TRANSAI_HAS_NATIVE_SELECTION
 #include <QTimer>
@@ -13,6 +15,10 @@ class QProcess;
 class SelectionTextProvider : public QObject
 {
     Q_OBJECT
+
+    // SelectionCapturePolicy value ("auto" | "accessibility" | "copy"),
+    // read when a request starts. Bound to Setting.selectionCaptureMode.
+    Q_PROPERTY_AUTO(QString, captureMode);
 
 public:
     explicit SelectionTextProvider(QObject* parent = nullptr);

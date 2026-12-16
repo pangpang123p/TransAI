@@ -1,7 +1,7 @@
 # AGENTS.md - TransAI Project Guide
 
 ## Project Overview
-TransAI is a cross-platform Qt6/QML translation application with global hotkeys, tray integration, single-instance command forwarding, and read-only native selection capture.
+TransAI is a cross-platform Qt6/QML translation application with global hotkeys, tray integration, single-instance command forwarding, and native selection capture (read-only where the platform allows it).
 
 ## Build Commands
 
@@ -48,7 +48,10 @@ src/
 │   ├── ShortcutConflict.h          # Header-only "one chord = one action" arbitration (unit-tested)
 │   ├── GlobalClickMonitor.*        # Passive evdev BTN_LEFT observer for click-outside-to-hide on Wayland (context property; needs /dev/input read access)
 │   ├── SelectionTextProvider.*     # Selected-text extraction per platform (QML type)
-│   └── FocusedSelection*           # Windows UI Automation / macOS Accessibility selected text
+│   ├── FocusedSelection*           # Windows UI Automation / macOS Accessibility selected text (+ Retry policy for lazy a11y trees)
+│   ├── SelectionCapturePolicy.h    # Header-only capture-mode policy: auto | accessibility | copy, when a copy may follow a failed read
+│   ├── ClipboardSnapshot.h         # Windows: every clipboard format cloned and restored (used by the simulated copy)
+│   └── SimulatedCopyWin.cpp        # Windows fallback: Ctrl+C to the focused app, read the clipboard, restore it
 ├── providers/
 │   ├── ProviderDefaults.h          # Shared provider defaults (server URLs, api-key check)
 │   ├── ApiError.h                  # Shared OpenAI-style error-payload message extraction
@@ -137,13 +140,15 @@ scripts/                            # Windows build/publish scripts
   parsed by the linux CI job (`bash -n`), because a typo there only bites the
   person running an install by hand
 - Location: `QStandardPaths::AppConfigLocation` (`~/.config/TransAI/config.json` on Linux)
-- Format: JSON with `configVersion`; per-provider keys (`openaiApiServer/openaiApiKey/openaiModel`, `ollamaApiServer/ollamaModel`) plus active `provider`, `shortCut`, `displayLanguage` (`en` / `zh-CN`; absent/empty falls back to the system UI language), the main-view preference (`targetLanguage` — empty = not set), screenshot-translation keys (`screenshotShortCut`, `screenshotTranslateMode` = `auto`|`vision`|`ocr`, `screenshotVisionModel` (empty = follow current model), `screenshotMaxImageWidth` = 1600, `screenshotJpegQuality` = 85), and window geometry (`windowWidth/windowHeight`; 0 = not set; clamped to bounds shared with QML through `Setting`'s CONSTANT geometry properties). Migrations: `configVersion < 2` configs have their legacy top-level `apiKey/apiServer/model` lifted into the per-provider keys by `migrateLegacyConfig()` (older keys are left on disk for downgrades), a newer `configVersion` only logs a warning, and the removed `thinkingMode` / `historyEnabled` / `clearHistoryOnExit` keys are dropped on the next save (history is always recorded now and never wiped on quit)
+- Format: JSON with `configVersion`; per-provider keys (`openaiApiServer/openaiApiKey/openaiModel`, `ollamaApiServer/ollamaModel`) plus active `provider`, `shortCut`, `displayLanguage` (`en` / `zh-CN`; absent/empty falls back to the system UI language), the main-view preference (`targetLanguage` — empty = not set), screenshot-translation keys (`screenshotShortCut`, `screenshotTranslateMode` = `auto`|`vision`|`ocr`, `screenshotVisionModel` (empty = follow current model), `screenshotMaxImageWidth` = 1600, `screenshotJpegQuality` = 85), the selection capture mode (`selectionCaptureMode` = `auto`|`accessibility`|`copy`, absent/unknown = `auto`), and window geometry (`windowWidth/windowHeight`; 0 = not set; clamped to bounds shared with QML through `Setting`'s CONSTANT geometry properties). Migrations: `configVersion < 2` configs have their legacy top-level `apiKey/apiServer/model` lifted into the per-provider keys by `migrateLegacyConfig()` (older keys are left on disk for downgrades), a newer `configVersion` only logs a warning, and the removed `thinkingMode` / `historyEnabled` / `clearHistoryOnExit` keys are dropped on the next save (history is always recorded now and never wiped on quit)
 - API keys belong to an HTTP(S) origin, not to the editable URL field. The OS store (libsecret, Keychain or DPAPI) is preferred; read failure is distinct from absence or explicit clearing. A failed rotation/clear must not revive an older stored key on the next launch. Plaintext fallback files are owner-only on Unix.
 
 ### Single-Instance & Selection Translation
 - `TransAI --translate-selection` / `--translate-screenshot` / `--background` / plain launch: `ApplicationCommandServer::startOrForward()` elects one listener under a per-user lock, forwards to an existing listener, and reclaims stale endpoints only under that lock.
 - Wayland: QHotkey is disabled; users bind their own desktop hotkey to `TransAI --translate-selection` / `--translate-screenshot`
-- X11: read PRIMARY; Wayland: `wl-paste --primary` with Qt primary-selection fallback. Windows reads UI Automation's focused TextPattern; macOS reads Accessibility's selected text. Never use a regular clipboard write as evidence of a selection.
+- X11: read PRIMARY; Wayland: `wl-paste --primary` with Qt primary-selection fallback. Windows reads UI Automation's focused TextPattern; macOS reads Accessibility's selected text. A clipboard is never treated as a selection on its own.
+- **Windows selection capture** (`SelectionCaptureMode`, `Setting.selectionCaptureMode`, combo in the Global Hotkey card; default `auto`): UI Automation first, then a simulated copy. `FocusedSelectionWin.cpp` re-probes the focused element (the text pattern of the element or of up to four ancestors) for a budget that depends on what it sees: Chromium (Chrome, Edge, Electron, WebView2) answers the first query on a cold tab with the stub "Chrome Legacy Window" / class `Chrome_RenderWidgetHostHWND`, which has no text pattern and only triggers the tree construction, so that stub (and a Firefox top-level window, whose selection is not in place either) gets `kLazyHostWarmUpBudgetMs` while everything else gets `kDefaultRetryBudgetMs`. A password control is refused and flagged so no copy bypasses it. When the control exposes no text selection (WPS Office's `KxWpsView` canvas and other self-drawn Qt apps, the classic Win32 EDIT, Java without the Access Bridge), `auto` sends Ctrl+C to the focused application after the modifier keys and mouse buttons are released, waits for the clipboard sequence number to move and settle, reads `CF_UNICODETEXT` and puts the previous clipboard back with `ClipboardSnapshot` (every HGLOBAL format, bitmaps and enhanced metafiles). `accessibility` keeps the read strictly read-only, `copy` skips UI Automation (only the `ES_PASSWORD` window style guards password controls there). The copy's own outcome replaces a failed read ("No selected text found" beats "no text pattern"), and `copyFocusedSelection()` is only linked on Windows (`TRANSAI_HAS_SIMULATED_COPY`), so macOS never falls back. Line endings from RichEdit (`\r`), the clipboard (`\r\n`) and Chromium (`\n`) are normalized to `\n`.
+- **UI Automation quirk**: `IUIAutomationElement::GetCurrentPatternAs(UIA_TextPatternId, …)` returns `S_OK` with a **null** pattern for elements that do not support it (window elements, the classic EDIT); always check the pointer. UI Automation answers a query about a window of the calling process by sending `WM_GETOBJECT` to that thread, so the native read runs on a worker thread while the owner pumps messages — `tst_focusedselection` does the same for its own RichEdit controls.
 
 ### Screenshot Translation (multimodal + OCR)
 - Trigger → hide window → capture → vision or OCR. OCR displays the recognized text, then translates with the captured target language and records a screenshot history entry with that text. A 20 s watchdog bounds the recognition phase. Vision keeps the original image available for retry until the preview is dismissed.
@@ -199,13 +204,23 @@ scripts/                            # Windows build/publish scripts
   (groupRows/mergeRowMembers/joinRowTexts/normalizeSpacing) and the bundled
   engine driven through a real QQmlEngine, ShortcutConflict
   hotkey uniqueness, WindowDismissHelper pairing/offscreen
-  policy, ApplicationCommandServer forwarding + stale-socket takeover, plus
+  policy, ApplicationCommandServer forwarding + stale-socket takeover, the
+  selection capture policy (mode parsing, copy-after-failed-read matrix,
+  Chromium stub, line endings) and the native-selection queue with link-time
+  stubs standing in for the UI Automation read and the simulated copy, plus
   end-to-end StreamingChatClient text and vision request tests against a
   scripted in-process HTTP/SSE server), built when Qt6::Test is available:
   ```bash
   cmake -D CMAKE_BUILD_TYPE=Release -D CMAKE_PREFIX_PATH="$QT_PATH" ..
   ctest --test-dir build --output-on-failure
   ```
+- `tst_focusedselection` (Windows only) drives the real backends against
+  RichEdit / EDIT / BUTTON controls of the test process: the UI Automation
+  read, the password refusal, the bounded retry of a control without a text
+  pattern, the simulated copy and its clipboard round trip. It takes the
+  foreground focus for a moment and skips those cases when another
+  application keeps it (CI); the clipboard of the developer is snapshotted
+  and restored with the production `ClipboardSnapshot`.
 - `tst_appflows` drives the actual Qt Quick views against loopback endpoints (cache takeover, image retry, incomplete replies, failed history deletion and credential isolation). The headless smoke test also instantiates the whole application.
 - Smoke test without a display:
   ```bash
